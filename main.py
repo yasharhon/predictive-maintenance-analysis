@@ -19,8 +19,17 @@ def main():
     plot_dist = weibull_min.pdf(plot_times, *weib_fit)
 
     fig, ax = plt.subplots()
+    ax.set_title("Distribution")
     ax.hist(time, density=True)
     ax.plot(plot_times, plot_dist)
+
+    # Survivor function
+    plot_sf = weibull_min.sf(plot_times, *weib_fit)
+
+    fig_sf, ax_sf = plt.subplots()
+    ax_sf.set_title("Survivor function")
+    ax_sf.plot(plot_times, plot_sf)
+
     plt.show()
 
 if __name__ == "__main__":
