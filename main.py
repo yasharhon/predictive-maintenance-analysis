@@ -1,5 +1,6 @@
 from src.data.load import load_data
 
+from scipy.optimize import fsolve
 from scipy.stats import weibull_min
 import matplotlib.pyplot as plt
 import numpy as np
@@ -27,11 +28,23 @@ def main():
     ax.plot(plot_times, plot_dist)
 
     # Survivor function
-    plot_sf = weibull_min.sf(plot_times, *weib_fit)
+    sf = lambda t: weibull_min.sf(t, *weib_fit)
+    plot_sf = sf(plot_times)
 
     fig_sf, ax_sf = plt.subplots()
     ax_sf.set_title("Survivor function")
     ax_sf.plot(plot_times, plot_sf)
+
+    # RUL estimation
+    t_current = failed_times.mean()
+    fail_thres = 0.7
+    rul_solve = lambda t: sf(t) - (1 - fail_thres)
+    t_RUL = fsolve(rul_solve, x0=t_current) - t_current
+
+    print(f"RUL: {t_RUL}")
+
+    ax.axvline(t_current + t_RUL, c="r")
+    ax_sf.axvline(t_current + t_RUL, c="r")
 
     plt.show()
 
