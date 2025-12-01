@@ -14,6 +14,9 @@ def main():
     failed_times = time.filter(event == 1)
     weib_fit = weibull_min.fit(failed_times, floc=0)
 
+    # Notify of censoring rate
+    print(f"Censoring rate: {(len(time) - len(failed_times))/len(time) * 100}%")
+
     # Histogram of time with fit
     plot_times = np.linspace(failed_times.min(), failed_times.max())
     plot_dist = weibull_min.pdf(plot_times, *weib_fit)
