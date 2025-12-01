@@ -6,5 +6,6 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "fastexcel>=0.18.0",
+    "matplotlib>=3.10.7",
     "polars>=1.35.2",
 ]
