@@ -1,4 +1,4 @@
-from src.data.load import load_data
+from src.data.load import load_survival_data
 
 from scipy.optimize import fsolve
 from scipy.stats import weibull_min, ecdf
