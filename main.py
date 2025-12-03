@@ -1,9 +1,10 @@
 from src.data.load import load_data
 
 from scipy.optimize import fsolve
-from scipy.stats import weibull_min
+from scipy.stats import weibull_min, ecdf
 import matplotlib.pyplot as plt
 import numpy as np
+
 
 def main():
     data = load_data()
@@ -16,7 +17,8 @@ def main():
     weib_fit = weibull_min.fit(failed_times, floc=0)
 
     # Notify of censoring rate
-    print(f"Censoring rate: {(len(time) - len(failed_times))/len(time) * 100}%")
+    print(
+        f"Censoring rate: {(len(time) - len(failed_times))/len(time) * 100}%")
 
     # Histogram of time with fit
     plot_times = np.linspace(failed_times.min(), failed_times.max())
@@ -46,7 +48,22 @@ def main():
     ax.axvline(t_current + t_RUL, c="r")
     ax_sf.axvline(t_current + t_RUL, c="r")
 
+    # Calculate ECDF with confidence interval
+    ecdf_res = ecdf(failed_times.to_list())
+    plot_ecdf = ecdf_res.cdf.evaluate(plot_times)
+    ecdf_ci = ecdf_res.cdf.confidence_interval()
+
+    fig_ecdf, ax_ecdf = plt.subplots()
+    ax_ecdf.plot(plot_times, plot_ecdf, ecdf_res.cdf.quantiles,
+                 ecdf_ci.low.probabilities, ecdf_res.cdf.quantiles,
+                 ecdf_ci.high.probabilities)
+    ax_ecdf.legend(["ECDF",
+                    "Lower limit",
+                    "Upper limit"
+                    ])
+
     plt.show()
+
 
 if __name__ == "__main__":
     main()
