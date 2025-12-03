@@ -50,17 +50,22 @@ def main():
 
     # Calculate ECDF with confidence interval
     ecdf_res = ecdf(failed_times.to_list())
-    plot_ecdf = ecdf_res.cdf.evaluate(plot_times)
-    ecdf_ci = ecdf_res.cdf.confidence_interval()
+    plot_sf = ecdf_res.sf.evaluate(plot_times)
+    ecdf_ci = ecdf_res.sf.confidence_interval()
 
     fig_ecdf, ax_ecdf = plt.subplots()
-    ax_ecdf.plot(plot_times, plot_ecdf, ecdf_res.cdf.quantiles,
+    ax_ecdf.plot(plot_times, plot_sf, ecdf_res.cdf.quantiles,
                  ecdf_ci.low.probabilities, ecdf_res.cdf.quantiles,
                  ecdf_ci.high.probabilities)
-    ax_ecdf.legend(["ECDF",
-                    "Lower limit",
-                    "Upper limit"
-                    ])
+    ax_ecdf.legend(["ESF", "Lower limit", "Upper limit"])
+
+    # Calculate RUL from ECDF
+    if (np.where(plot_sf <= 1 - fail_thres)[0].shape[0] == 0):
+        print(f"Could not find RUL with failure threshold {fail_thres}")
+    else:
+        t_RUL_e = plot_times[np.where(plot_sf <= 1 - fail_thres)[0][0]] - t_current
+        print(f"Empirical RUL: {t_RUL_e}")
+        ax_ecdf.axvline(t_current + t_RUL_e, c="r")
 
     plt.show()
 
