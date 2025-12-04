@@ -1,4 +1,4 @@
-from src.data.load import load_survival_data
+from src.data.load import load_similarity_data, load_survival_data
 
 from argparse import ArgumentParser
 from scipy.optimize import fsolve
@@ -67,9 +67,25 @@ def survival_main():
         print(f"Empirical RUL: {t_RUL_e}")
         ax_ecdf.axvline(t_current + t_RUL_e, c="r")
 
-def main(do_survival: bool):
+def similarity_main():
+    data = load_similarity_data()
+    ASSET_ID_COLUMN = "AssetID"
+    HI_COLUMN = "HI"
+    TIME_COLUMN = "TIME"
+
+    current_time = 120
+    k = 5
+
+    asset_ids = data[ASSET_ID_COLUMN].unique().to_list()
+
+    print(asset_ids)
+
+def main(do_survival: bool, do_similarity):
     if do_survival:
         survival_main()
+
+    if do_similarity:
+        similarity_main()
 
     plt.show()
 
@@ -83,7 +99,9 @@ if __name__ == "__main__":
 
     parser.add_argument('-sur', '--survival',
                     action='store_true')
+    parser.add_argument('-sim', '--similarity',
+                    action='store_true')
 
     args = parser.parse_args()
 
-    main(args.survival)
+    main(args.survival, args.similarity)
