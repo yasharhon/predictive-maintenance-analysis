@@ -1,13 +1,13 @@
 from src.data.load import load_survival_data
 
+from argparse import ArgumentParser
 from scipy.optimize import fsolve
 from scipy.stats import weibull_min, ecdf
 import matplotlib.pyplot as plt
 import numpy as np
 
-
-def main():
-    data = load_data()
+def survival_main():
+    data = load_survival_data()
 
     time = data["TIME"]
     event = data["Event"]
@@ -67,8 +67,23 @@ def main():
         print(f"Empirical RUL: {t_RUL_e}")
         ax_ecdf.axvline(t_current + t_RUL_e, c="r")
 
+def main(do_survival: bool):
+    if do_survival:
+        survival_main()
+
     plt.show()
 
 
 if __name__ == "__main__":
-    main()
+    parser = ArgumentParser(
+                    prog='ProgramName',
+                    description='What the program does',
+                    epilog='Text at the bottom of help'
+    )
+
+    parser.add_argument('-sur', '--survival',
+                    action='store_true')
+
+    args = parser.parse_args()
+
+    main(args.survival)
