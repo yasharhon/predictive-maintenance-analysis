@@ -1,6 +1,7 @@
 from src.data.load import load_similarity_data, load_survival_data
 
 from argparse import ArgumentParser
+from polars import col
 from scipy.optimize import fsolve
 from scipy.stats import weibull_min, ecdf
 import matplotlib.pyplot as plt
@@ -77,8 +78,34 @@ def similarity_main():
     k = 5
 
     asset_ids = data[ASSET_ID_COLUMN].unique().to_list()
+    target_asset = asset_ids[-1]
 
-    print(asset_ids)
+    other_assets = asset_ids[:-1]
+
+    data_pivoted = (
+        data
+        .filter(
+            col(TIME_COLUMN).max().over(ASSET_ID_COLUMN) >= current_time
+        )
+        .pivot(on=ASSET_ID_COLUMN, index=TIME_COLUMN, values=HI_COLUMN)
+    )
+
+    msq_vals = (
+        data_pivoted
+        .filter(
+            col(TIME_COLUMN) <= current_time
+        )
+        .select(
+            [
+                (col(str(target_asset)) - col(str(other)))
+                .pow(2)
+                .mean()
+                .sqrt()
+                .alias(f"dist_{other}")
+                for other in other_assets
+            ]
+        )
+    )
 
 def main(do_survival: bool, do_similarity):
     if do_survival:
