@@ -1,7 +1,7 @@
 from src.data.load import load_similarity_data, load_survival_data
 
 from argparse import ArgumentParser
-from polars import col
+from polars import col, Int64
 from scipy.optimize import fsolve
 from scipy.stats import weibull_min, ecdf
 import matplotlib.pyplot as plt
@@ -69,14 +69,16 @@ def survival_main():
         ax_ecdf.axvline(t_current + t_RUL_e, c="r")
 
 def similarity_main():
-    data = load_similarity_data()
     ASSET_ID_COLUMN = "AssetID"
     HI_COLUMN = "HI"
     TIME_COLUMN = "TIME"
+    eps = 1e-6 # Regularization constant
 
-    current_time = 120
-    k = 5
+    current_time = 120 # Arbitrary reference time
+    k = 5 # Number of references to use
+    Z = 1.96 # Confidence interval parameter for 95%
 
+    data = load_similarity_data()
     asset_ids = data[ASSET_ID_COLUMN].unique().to_list()
     target_asset = asset_ids[-1]
 
@@ -97,15 +99,57 @@ def similarity_main():
         )
         .select(
             [
-                (col(str(target_asset)) - col(str(other)))
-                .pow(2)
-                .mean()
-                .sqrt()
-                .alias(f"dist_{other}")
+                (
+                    1 / (
+                        (col(str(target_asset)) - col(str(other)))
+                        .pow(2)
+                        .mean()
+                        .sqrt()
+                        + eps
+                    )
+                )
+                .alias(f"rdist_{other}")
                 for other in other_assets
             ]
         )
     )
+
+    # Convert the single row of scores into a sortable column
+    sorted_scores = (
+        msq_vals
+        .unpivot(variable_name=ASSET_ID_COLUMN, value_name="rdist")
+        .with_columns(
+            col(ASSET_ID_COLUMN).str.strip_prefix("rdist_").cast(Int64)
+        )
+        .sort("rdist", descending=True)
+    )
+
+    top_k_ids = sorted_scores.head(k).get_column(ASSET_ID_COLUMN).to_list()
+    top_k_scores = sorted_scores.head(k).get_column("rdist").to_numpy()
+
+    ruls = np.zeros(k)
+
+    for i, asset_id in enumerate(top_k_ids):
+        rul = (
+            data
+            .filter(
+                (col(ASSET_ID_COLUMN) == asset_id) & (col(HI_COLUMN).is_not_null())
+            )
+            .select(
+                col(TIME_COLUMN).max()
+            )
+        )
+
+        ruls[i] = rul.get_column(TIME_COLUMN)[0]
+
+    rul_estimate = np.dot(ruls, top_k_scores) / np.sum(top_k_scores) - current_time
+    ci_width = Z * np.std(ruls) / np.sqrt(k)
+
+    print(f"Estimated RUL: {rul_estimate}")
+    print(f"95% confidence interval: [{rul_estimate - ci_width}, {rul_estimate + ci_width}]")
+
+    
+    
 
 def main(do_survival: bool, do_similarity):
     if do_survival:
