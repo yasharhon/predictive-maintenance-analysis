@@ -148,7 +148,28 @@ def similarity_main():
     print(f"Estimated RUL: {rul_estimate}")
     print(f"95% confidence interval: [{rul_estimate - ci_width}, {rul_estimate + ci_width}]")
 
-    
+    fig_hi, ax_hi = plt.subplots()
+    ax_hi.set_title("HI Progression")
+
+    time_series = data_pivoted.get_column(TIME_COLUMN)
+
+    ax_hi.plot(
+        time_series.filter(time_series <= current_time),
+        data_pivoted.filter(time_series <= current_time).get_column(str(target_asset)),
+        label="Target"
+    )
+
+    for i, asset_id in enumerate(top_k_ids):
+        hi_data = data_pivoted.get_column(str(asset_id))
+
+        ax_hi.plot(
+            time_series.filter(hi_data.is_not_null()),
+            hi_data.filter(hi_data.is_not_null()),
+            label=str(asset_id),
+            alpha=0.3
+        )
+
+    ax_hi.legend()
     
 
 def main(do_survival: bool, do_similarity):
